@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Fusion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#202326">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, precise, encouraging
+   IDEA the Fusion node editor itself: graphite canvas, nodes, orange/green/blue inputs
+   PICTURE every lesson opens on a large node-editor diagram drawn from the lesson's own graph
+   COLOUR warm paper ground, graphite canvas, Fusion orange #f0892c, green #3fb37f, blue #3d8bfd
+   TYPE IBM Plex Sans Condensed for titles + IBM Plex Sans for text
+   LAYOUT laptop: level rail left, lesson right (diagram first); phone: rail becomes a scroller above */
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#121416);--panel:light-dark(#ffffff,#1b1e21);--ink:light-dark(#1b1d20,#e9eaec);--soft:light-dark(#5d6168,#a3a8ae);--line:light-dark(#dcd8d1,#2c3035);--canvas:#202326;--node:#33373c;--node2:#3d4248;--or:#f0892c;--gr:#3fb37f;--bl:#3d8bfd;--wh:#c9cdd2;--acc:light-dark(#c9640f,#f0892c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:clamp(26px,3vw,36px)}
+h3{font-size:19px;margin:22px 0 8px}
+header{padding:20px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line)}
+header p{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.meter{min-width:220px;flex:0 1 320px}
+.meter b{font-size:15px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--or);width:0;transition:width .4s}
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:0;max-width:1320px;margin:0 auto}
+nav{border-right:1px solid var(--line);padding:18px 14px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.lvl{margin-bottom:14px}
+.lvl h4{margin:0 0 4px;font:600 14px/1.3 "IBM Plex Sans",sans-serif;color:var(--soft)}
+.lvl h4 span{display:inline-block;width:22px;height:8px;border-radius:4px;margin-right:8px;vertical-align:middle}
+nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:15px/1.3 "IBM Plex Sans",sans-serif;color:var(--ink);background:none;border:0;border-radius:8px;padding:9px 10px;min-height:44px;cursor:pointer}
+nav button:hover{background:var(--line)}
+nav button[aria-current=true]{background:var(--panel);box-shadow:inset 3px 0 0 var(--or)}
+nav button:focus-visible,.btn:focus-visible,.opt:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center;font-size:11px;color:#fff}
+.dot.ok{background:var(--gr);border-color:var(--gr)}
+main{padding:22px max(3vw,16px) 60px}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:12px;color:#fff;margin-bottom:10px}
+.lead{font-size:17px;max-width:68ch;margin:10px 0 18px}
+.fig{position:relative;background:var(--canvas);border-radius:12px;min-height:300px;overflow:hidden;background-image:radial-gradient(#2d3135 1px,transparent 1px);background-size:18px 18px}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:14px;color:var(--soft);margin:8px 2px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:8px}
+ol.steps{padding-left:22px;margin:0}
+ol.steps li{margin:0 0 10px;padding-left:4px}
+kbd{font:600 14px "IBM Plex Sans",sans-serif;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card+.card{margin-top:14px}
+.tip{border-left:4px solid var(--gr)}
+.fn{width:100%;border-collapse:collapse;font-size:15px}.fn th{text-align:left;font-weight:600;padding:7px 12px 7px 0;vertical-align:top;width:40%;border-bottom:1px solid var(--line)}.fn td{padding:7px 0;border-bottom:1px solid var(--line)}.tips{padding-left:20px;margin:0}.tips li{margin-bottom:8px}
+.ref{font-size:14px;color:var(--soft)}
+.quiz .q{margin:0 0 16px}
+.quiz p{margin:0 0 8px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;font:15px/1.35 "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0;min-height:44px;cursor:pointer}
+.opt.good{border-color:var(--gr);background:color-mix(in srgb,var(--gr) 16%,var(--panel))}
+.opt.bad{border-color:#d9534f;background:color-mix(in srgb,#d9534f 14%,var(--panel))}
+.fb{font-size:14px;color:var(--soft);min-height:1.2em}
+.pager{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:28px}
+.btn{font:600 15px "IBM Plex Sans",sans-serif;border-radius:8px;padding:11px 18px;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--or);border-color:var(--or);color:#1b1d20}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+svg text{font-family:"IBM Plex Sans",sans-serif}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:14px;overflow-x:auto;padding:12px 16px}.lvl{flex:none;width:250px;margin:0}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Atelier Fusion</h1>
+    <p>Apprendre la page Fusion de DaVinci Resolve 21, des premiers nœuds à la 3D, en 21 leçons et 6 niveaux. Contenu tiré du <em>Fusion 21.1 Manual</em> de Blackmagic Design.</p>
+  </div>
+  <div class="meter" aria-live="polite"><button class="btn" id="syncBtn" style="float:right;margin-left:10px">Synchroniser</button><b id="pct">0 leçon validée sur 21</b><div class="bar"><i id="pbar"></i></div></div>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Leçons"></nav>
+  <main id="main"></main>
+</div>
+<dialog id="sync" style="max-width:520px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px">
+<h3 style="margin-top:0">Reprendre sur un autre ordinateur</h3>
+<p>Votre progression est enregistrée sur cet appareil. Pour la retrouver ailleurs : copiez ce code, puis collez-le dans l’application sur l’autre ordinateur.</p>
+<textarea id="code" rows="3" style="width:100%;font:15px 'IBM Plex Sans',sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+<p class="fb" id="syncMsg"></p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="copyCode">Copier mon code</button><button class="btn main" id="loadCode">Charger le code collé</button><button class="btn" id="closeSync">Fermer</button></div>
+</dialog>
+<script>
+{
+const LV=[
+ {n:'Niveau 1 · Découvrir',c:'#8a929b'},
+ {n:'Niveau 2 · Assembler',c:'#3d8bfd'},
+ {n:'Niveau 3 · Animer',c:'#3fb37f'},
+ {n:'Niveau 4 · Détourer',c:'#b06cf0'},
+ {n:'Niveau 5 · Suivre le mouvement',c:'#f0892c'},
+ {n:'Niveau 6 · Aller plus loin',c:'#d9534f'}];
+/* diagram kinds: src (clip), out, gen (generator), fx, mask, merge, track, part, d3 */
+const K={src:['#2f6f8f','MediaIn'],out:['#2f6f8f',''],gen:['#5b5f9e',''],fx:['#4a4f55',''],mask:['#2d5fa6',''],merge:['#8a5a22',''],track:['#7a4f8c',''],part:['#a0472f',''],d3:['#2f7d5c','']};
+const PC={bg:'var(--or)',fg:'var(--gr)',mask:'var(--bl)',in:'var(--wh)'};
+const L=[
+{lv:0,t:'Où se trouve Fusion',lead:'Fusion est la page d’effets visuels et d’animation de DaVinci Resolve. Elle travaille sur un seul plan à la fois : celui sous la tête de lecture de la timeline.',dia:'ui',cap:'L’écran de la page Fusion : deux visualiseurs, la barre d’outils, l’éditeur de nœuds, l’Inspecteur à droite.',
+ steps:['Dans la page Montage, placez la tête de lecture sur le plan à travailler.','Cliquez sur l’icône <b>Fusion</b> dans la barre des pages, en bas.','Repérez les zones : visualiseurs en haut, barre d’outils dessous, éditeur de nœuds au centre, Inspecteur à droite, règle de temps sous les visualiseurs.','Les boutons en haut de l’écran affichent ou masquent les panneaux (Spline, Keyframes, Effects…).'],
+ tip:'Fusion existe aussi en logiciel séparé, Fusion Studio. Les nœuds sont les mêmes ; seuls l’entrée et la sortie changent (Loader et Saver au lieu de MediaIn et MediaOut).',ref:'Fusion Fundamentals, chapitres 1 à 3',
+ q:[['Sur quoi travaille la page Fusion ?',['Toute la timeline d’un coup','Le plan placé sous la tête de lecture','Uniquement les titres'],1,'Fusion compose un plan à la fois : celui qui est sous la tête de lecture quand vous ouvrez la page.'],
+    ['Où règle-t-on les paramètres du nœud sélectionné ?',['Dans l’Inspecteur','Dans la règle de temps','Dans la barre des pages'],0,'L’Inspecteur, à droite, affiche les réglages du nœud sélectionné.']]},
+{lv:0,t:'Penser en nœuds',lead:'Au lieu d’empiler des calques, Fusion relie des nœuds par des fils. L’image entre à gauche, traverse chaque nœud, et ressort à droite.',dia:{n:[['mi','MediaIn1','src',0,1],['bl','Blur1','fx',1,1],['cc','ColorCorrector1','fx',2,1],['mo','MediaOut1','out',3,1]],e:[['mi','bl','in'],['bl','cc','in'],['cc','mo','in']]},cap:'La chaîne la plus simple : le plan entre par MediaIn, passe par deux outils, ressort par MediaOut vers le montage.',
+ steps:['Ouvrez un plan dans Fusion : l’éditeur montre déjà <b>MediaIn1</b> relié à <b>MediaOut1</b>.','MediaIn, c’est votre plan tel qu’il est dans la timeline.','MediaOut, c’est ce qui repart vers la timeline : tout ce qui n’arrive pas jusqu’à lui n’existe pas dans le montage.','Chaque nœud fait une seule chose. Pour savoir ce qu’il fait, cliquez dessus et lisez l’Inspecteur.'],
+ tip:'Lisez toujours un arbre de nœuds de gauche à droite, comme une recette : chaque étape travaille sur le résultat de la précédente.',ref:'Fusion Fundamentals, « Working in the Node Editor »',
+ q:[['Que se passe-t-il si un nœud n’est pas relié jusqu’à MediaOut ?',['Il s’applique quand même','Son effet n’apparaît pas dans le montage','Il ralentit seulement la lecture'],1,'Seul ce qui arrive à MediaOut repart vers la timeline.'],
+    ['Dans quel sens circule l’image ?',['De la sortie vers l’entrée','De l’entrée (MediaIn) vers la sortie (MediaOut)','Au hasard'],1,'L’image entre par MediaIn et ressort par MediaOut.']]},
+{lv:0,t:'Regarder : visualiseurs et Inspecteur',lead:'Deux visualiseurs permettent de comparer une étape intermédiaire et le résultat final. On choisit ce que chacun montre avec deux touches.',dia:{n:[['mi','MediaIn1','src',0,1],['bl','Blur1','fx',1,1],['mo','MediaOut1','out',2,1]],e:[['mi','bl','in'],['bl','mo','in']],v:[['mi',1],['mo',2]]},cap:'Les petits ronds sous un nœud indiquent dans quel visualiseur il est affiché : 1 à gauche, 2 à droite.',
+ steps:['Cliquez sur MediaIn1 puis appuyez sur <kbd>1</kbd> : il s’affiche dans le visualiseur de gauche.','Cliquez sur MediaOut1 puis appuyez sur <kbd>2</kbd> : le résultat final s’affiche à droite.','Vous comparez ainsi avant et après en un coup d’œil.','Dans un visualiseur, <kbd>C</kbd> bascule entre les couleurs et la couche alpha (la transparence).'],
+ tip:'Dans l’éditeur de nœuds, <kbd>Ctrl</kbd> + molette zoome, le clic du milieu maintenu fait glisser la vue, <kbd>Ctrl</kbd>+<kbd>1</kbd> revient à la taille par défaut. <kbd>Ctrl</kbd>+<kbd>F</kbd> ouvre la recherche de nœuds.',ref:'Fusion Fundamentals, « Using Viewers » et « Working in the Node Editor »',
+ q:[['Quelle touche affiche le nœud sélectionné dans le visualiseur de droite ?',['1','2','V'],1,'1 = visualiseur de gauche, 2 = visualiseur de droite.'],
+    ['À quoi sert Ctrl+F dans l’éditeur de nœuds ?',['Recadrer sur tous les nœuds','Rechercher un nœud (Find)','Plein écran'],1,'Dans l’éditeur de nœuds, Ctrl+F ouvre la recherche.']]},
+{lv:1,t:'Ajouter un outil',lead:'Il y a trois façons d’ajouter un nœud : la barre d’outils, le clic droit, et la fenêtre de recherche. La troisième devient vite la plus rapide.',dia:{n:[['mi','MediaIn1','src',0,1],['bl','Blur1','fx',1,1],['mo','MediaOut1','out',2,1]],e:[['mi','bl','in'],['bl','mo','in']],hl:'bl'},cap:'Nœud sélectionné + Maj+Espace : le nouvel outil s’insère juste après, déjà branché.',
+ steps:['Sélectionnez MediaIn1.','Appuyez sur <kbd>Maj</kbd>+<kbd>Espace</kbd> : la fenêtre <b>Select Tool</b> s’ouvre.','Tapez « blur » et validez avec <kbd>Entrée</kbd> : le nœud Blur s’insère après MediaIn1.','Autres voies : un bouton de la barre d’outils, ou clic droit dans l’éditeur > <b>Add Tool</b> > catégorie.'],
+ tip:'Faites glisser un fichier image depuis l’explorateur dans l’éditeur de nœuds : un nœud de lecture se crée tout seul.',ref:'Fusion Fundamentals, « Adding Nodes to a Composition »',
+ q:[['Quel raccourci ouvre la fenêtre Select Tool ?',['Ctrl+Espace','Maj+Espace','Alt+S'],1,'Maj+Espace ouvre Select Tool.'],
+    ['Où s’insère le nouvel outil ?',['Après le nœud sélectionné','Toujours tout à droite','Dans un nouveau plan'],0,'Il s’insère après le nœud sélectionné, déjà connecté.']]},
+{lv:1,t:'Le Merge et ses couleurs',lead:'Merge superpose deux images. Ses entrées ont des couleurs fixes, et ce sont elles qu’il faut retenir.',dia:{n:[['mi','MediaIn1','src',0,1],['tx','Text1','gen',1,0],['mg','Merge1','merge',2,1],['mk','Ellipse1','mask',1,2],['mo','MediaOut1','out',3,1]],e:[['mi','mg','bg'],['tx','mg','fg'],['mk','mg','mask'],['mg','mo','in']]},cap:'Orange : arrière-plan (ce qui est dessous). Vert : premier plan (ce qui est posé dessus). Bleu : masque (où l’effet s’applique).',
+ steps:['Chaque nœud a des entrées (triangles) et une sortie (carré).','Sur Merge : <b>orange = Background</b>, <b>vert = Foreground</b>, <b>bleu = masque</b>.','Pour relier : tirez un fil depuis le carré de sortie jusqu’à une entrée.','Branché à l’envers ? Sélectionnez le Merge et appuyez sur <kbd>Ctrl</kbd>+<kbd>T</kbd> (Swap Inputs) pour inverser fond et premier plan.'],
+ tip:'L’image branchée sur l’entrée orange fixe la résolution de sortie du Merge : mettez-y toujours votre plan principal.',ref:'2D Compositing, « Merge » ; Fusion Fundamentals, « Swapping Node Inputs »',
+ q:[['Quelle couleur a l’entrée arrière-plan du Merge ?',['Verte','Orange','Bleue'],1,'Background = orange, Foreground = vert, masque = bleu.'],
+    ['Comment inverser fond et premier plan d’un Merge ?',['Ctrl+T','Ctrl+D','Supprimer et recommencer'],0,'Ctrl+T (Swap Inputs) inverse les deux entrées principales.']]},
+{lv:1,t:'Un premier titre',lead:'Un titre sur une vidéo, c’est un générateur de texte posé sur le plan par un Merge. C’est le montage de base de tout le graphisme.',dia:{n:[['mi','MediaIn1','src',0,1],['bg','Background1','gen',0,0],['tx','Text1','gen',1,0],['m1','Merge1','merge',2,0],['m2','Merge2','merge',3,1],['mo','MediaOut1','out',4,1]],e:[['bg','m1','bg'],['tx','m1','fg'],['mi','m2','bg'],['m1','m2','fg'],['m2','mo','in']]},cap:'Un bandeau : un fond de couleur (Background) sous le texte, l’ensemble posé sur la vidéo.',
+ steps:['Clic droit dans l’éditeur > <b>Add Tool</b> > <b>Generator</b> > <b>Text+</b>.','Faites glisser la sortie de Text1 sur le fil MediaIn1 → MediaOut1 : un Merge se crée automatiquement.','Dans l’Inspecteur de Text1, tapez votre texte, choisissez police, taille, couleur.','Pour un bandeau : ajoutez un <b>Background</b> sous le texte avec un second Merge, comme sur le schéma.'],
+ tip:'Text+ propose jusqu’à huit éléments d’apparence (onglet Shading) : remplissage, contour, ombre, fond… Activez-en un à la fois pour comprendre.',ref:'Generator Nodes, « Text+ » ; Fusion Fundamentals',
+ q:[['Que se passe-t-il quand on dépose la sortie de Text1 sur un fil existant ?',['Le fil est coupé','Un Merge est créé automatiquement','Rien'],1,'Fusion insère un Merge qui superpose le texte.'],
+    ['Combien d’éléments d’apparence (Shading) offre Text+ ?',['Deux','Huit','Un seul'],1,'Text+ gère huit éléments de shading indépendants.']]},
+{lv:2,t:'Images clés',lead:'Animer, c’est donner une valeur à un instant, une autre valeur plus loin : Fusion calcule les images entre les deux.',dia:{n:[['mi','MediaIn1','src',0,1],['lg','Logo','gen',0,0],['tr','Transform1','fx',1,0],['mg','Merge1','merge',2,1],['mo','MediaOut1','out',3,1]],e:[['lg','tr','in'],['mi','mg','bg'],['tr','mg','fg'],['mg','mo','in']],hl:'tr'},cap:'On anime le Transform placé après le logo : le logo glisse, la vidéo reste fixe.',
+ steps:['Placez-vous au début du plan, sélectionnez Transform1.','Réglez <b>Center X</b> sur 0,2 et cliquez sur le <b>losange</b> à côté : une image clé est posée.','Avancez de deux secondes et réglez Center X sur 0,8 : une deuxième image clé se crée seule.','Lancez la lecture : le logo traverse l’écran.'],
+ tip:'Le panneau <b>Keyframes</b> montre toutes les images clés dans le temps, nœud par nœud : idéal pour décaler une animation entière.',ref:'Fusion Fundamentals, « Animating in Fusion’s Keyframes Editor »',
+ q:[['Combien d’images clés faut-il au minimum pour un mouvement ?',['Une','Deux','Quatre'],1,'Deux valeurs à deux instants : Fusion interpole entre les deux.'],
+    ['Pourquoi animer un Transform plutôt que le Merge ?',['C’est obligatoire','On ne déplace que le logo, pas la vidéo','Le Merge n’a pas de réglages'],1,'Le Transform est placé sur la branche du logo seulement.']]},
+{lv:2,t:'Le Spline Editor : adoucir',lead:'Par défaut les clés sont reliées en ligne droite : le mouvement démarre et s’arrête sec. L’éditeur Spline permet de l’adoucir.',dia:'curve',cap:'À gauche, interpolation linéaire : vitesse constante, arrêt brutal. À droite, Smooth : départ et arrivée en douceur.',
+ steps:['Cliquez sur le bouton <b>Spline</b> en haut de l’écran.','Sélectionnez la courbe du paramètre animé (Center).','Sélectionnez les images clés (<kbd>Ctrl</kbd>+<kbd>A</kbd>).','Appuyez sur <kbd>Maj</kbd>+<kbd>S</kbd> ou cliquez sur <b>Smooth</b> dans la barre d’outils de l’éditeur.'],
+ tip:'La même barre propose Linear, Step In et Step Out. <b>Scale to Fit</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd> dans cet éditeur) cadre toutes les courbes.',ref:'Fusion Fundamentals, chapitre 10 « Animating in Fusion’s Spline Editor »',
+ q:[['Quel raccourci adoucit les images clés sélectionnées ?',['S','Maj+S','Alt+S'],1,'Le manuel indique Maj+S (Smooth).'],
+    ['À quoi ressemble un mouvement linéaire ?',['Il ralentit à l’arrivée','Vitesse constante, arrêt sec','Il rebondit'],1,'Linéaire = vitesse constante entre les clés.']]},
+{lv:2,t:'Texte lettre par lettre (Follower)',lead:'Le modificateur Follower fait jouer une même animation à chaque lettre, avec un léger décalage : effet machine à écrire, vague, apparition douce.',dia:{n:[['tx','Text1 + Follower','gen',0,1],['mg','Merge1','merge',1,1],['mi','MediaIn1','src',0,0],['mo','MediaOut1','out',2,1]],e:[['mi','mg','bg'],['tx','mg','fg'],['mg','mo','in']],hl:'tx'},cap:'Le Follower vit à l’intérieur du nœud Text+ : rien ne change dans l’arbre, tout se règle dans l’Inspecteur.',
+ steps:['Dans l’Inspecteur de Text1, faites un clic droit dans le champ du texte (Styled Text) > <b>Follower</b>.','Ouvrez l’onglet <b>Modifiers</b> : animez une propriété des lettres, par exemple l’opacité de 0 à 1, avec deux images clés.','Dans l’onglet <b>Timing</b>, réglez le délai entre les caractères.','Lancez la lecture : les lettres apparaissent l’une après l’autre.'],
+ tip:'Un réglage de l’onglet Modifiers ne se voit pas tant qu’une image clé n’a pas été posée : c’est normal.',ref:'Text Nodes, « Follower »',
+ q:[['Où applique-t-on le Follower ?',['Clic droit dans le champ texte de Text+','Dans la barre des pages','Sur le MediaOut'],0,'Clic droit dans le champ Styled Text > Follower.'],
+    ['Où règle-t-on le décalage entre les lettres ?',['Onglet Timing','Onglet Shading','Dans le Merge'],0,'Le délai se règle dans l’onglet Timing.']]},
+{lv:3,t:'Les masques',lead:'Un masque limite un effet à une zone. On le branche sur l’entrée bleue d’un outil.',dia:{n:[['mi','MediaIn1','src',0,1],['bl','Blur1','fx',1,1],['el','Ellipse1','mask',1,0],['mo','MediaOut1','out',2,1]],e:[['mi','bl','in'],['el','bl','mask'],['bl','mo','in']]},cap:'L’ellipse branchée sur l’entrée bleue du Blur : le flou ne s’applique qu’à l’intérieur (ou à l’extérieur avec Invert).',
+ steps:['Ajoutez un <b>Blur</b> après MediaIn1 et montez <b>Blur Size</b>.','Ajoutez un masque <b>Ellipse</b> et reliez sa sortie à l’<b>entrée bleue</b> du Blur.','Placez l’ellipse dans le visualiseur autour du sujet.','Pour flouter l’extérieur : cochez <b>Invert</b> dans l’Inspecteur de l’ellipse. Adoucissez le bord avec <b>Soft Edge</b>.'],
+ tip:'Rectangle et Ellipse pour les formes simples, Polygon et BSpline pour dessiner point par point un contour précis.',ref:'Mask Nodes ; 2D Compositing, « Rotoscoping with Masks »',
+ q:[['Sur quelle entrée branche-t-on un masque ?',['Orange','Verte','Bleue'],2,'Le masque se branche sur l’entrée bleue.'],
+    ['Quel réglage applique l’effet hors de la forme ?',['Soft Edge','Invert','Center'],1,'Invert inverse la zone masquée.']]},
+{lv:3,t:'Incrustation sur fond vert',lead:'Le Delta Keyer retire une couleur de fond et crée la transparence. Il suffit souvent d’un coup de pipette.',dia:{n:[['m2','MediaIn2 (fond vert)','src',0,0],['dk','DeltaKeyer1','fx',1,0],['m1','MediaIn1 (décor)','src',1,2],['mg','Merge1','merge',2,1],['mo','MediaOut1','out',3,1]],e:[['m2','dk','in'],['dk','mg','fg'],['m1','mg','bg'],['mg','mo','in']]},cap:'Le plan sur fond vert passe par le Delta Keyer puis se pose (entrée verte) sur le décor (entrée orange).',
+ steps:['Sélectionnez le plan sur fond vert, <kbd>Maj</kbd>+<kbd>Espace</kbd>, tapez « delta » : <b>DeltaKeyer</b> s’insère.','Dans l’Inspecteur, faites glisser la <b>pipette</b> sur le vert dans le visualiseur, puis relâchez.','Affichez le DeltaKeyer dans un visualiseur et appuyez sur <kbd>C</kbd> pour voir la couche alpha.','Visez du blanc pur sur le sujet et du noir pur sur le fond ; ajustez <b>Gain</b> avec prudence.'],
+ tip:'Dans la couche alpha, le noir est transparent, le blanc opaque, le gris semi-transparent. À part pour la fumée ou le verre, il ne doit pas rester de gris.',ref:'2D Compositing, « Pulling a Green-Screen Key Using the Delta Keyer »',
+ dia2:'matte',
+ q:[['Que représente le noir dans la couche alpha ?',['Ce qui est opaque','Ce qui est transparent','Une erreur'],1,'Noir = transparent, blanc = opaque.'],
+    ['Quelle touche affiche la couche alpha dans le visualiseur ?',['A','C','M'],1,'C bascule entre couleurs et alpha.']]},
+{lv:3,t:'Magic Mask (Studio)',lead:'Magic Mask détoure une personne ou un objet par intelligence artificielle : un trait suffit, l’outil suit le sujet sur tout le plan.',dia:{n:[['mi','MediaIn1','src',0,1],['mm','MagicMask1','mask',1,0],['cc','ColorCorrector1','fx',2,1],['mo','MediaOut1','out',3,1]],e:[['mi','mm','in'],['mi','cc','in'],['mm','cc','mask'],['cc','mo','in']]},cap:'Le détourage de Magic Mask sert de masque (entrée bleue) à une correction : seule la personne est éclaircie.',
+ steps:['Ajoutez le nœud <b>Magic Mask</b> sur le plan (version Studio).','Tracez un trait sur la personne dans le visualiseur.','Lancez le suivi : le masque se calcule sur tout le plan.','Branchez sa sortie sur l’entrée bleue de l’outil à limiter.'],
+ tip:'Magic Mask v2 est le mode par défaut. Une case <b>Use Legacy Magic Mask</b>, en bas de l’Inspecteur, garde l’ancien moteur pour les vieux projets.',ref:'Mask Nodes, « Magic Mask »',
+ q:[['Que faut-il pour lancer Magic Mask ?',['Dessiner le contour point par point','Tracer un trait sur le sujet','Un fond vert'],1,'Un simple trait suffit, l’IA fait le reste.'],
+    ['Dans quelle version de Resolve est-il disponible ?',['Gratuite et Studio','Studio'],1,'C’est un outil de la version Studio.']]},
+{lv:4,t:'Le Tracker',lead:'Le Tracker suit un point bien contrasté image par image. On réutilise ce mouvement pour y accrocher un texte ou un logo.',dia:{n:[['mi','MediaIn1','src',0,1],['tx','Text1','gen',0,0],['tk','Tracker1 (Match Move)','track',1,1],['mo','MediaOut1','out',2,1]],e:[['mi','tk','bg'],['tx','tk','fg'],['tk','mo','in']]},cap:'Le Tracker peut lui-même faire la superposition : vidéo sur l’entrée orange, texte sur l’entrée verte.',
+ steps:['Ajoutez un <b>Tracker</b> juste après MediaIn1.','Placez le carré de suivi sur un point contrasté (un coin, une lettre).','Cliquez sur <b>Track Forward</b> : un trait montre le chemin suivi.','Onglet <b>Operation</b> : choisissez <b>Match Move</b>, puis branchez le texte sur l’entrée verte du Tracker.'],
+ tip:'Si le suivi décroche, revenez à l’image fautive, replacez le carré et relancez depuis là.',ref:'2D Compositing, « Using the Tracker Node »',
+ q:[['Quel mode reproduit le mouvement sur un élément ajouté ?',['Match Move','Steady','Invert'],0,'Operation > Match Move.'],
+    ['Où branche-t-on le texte à accrocher ?',['Entrée verte du Tracker','Entrée bleue du Tracker','Sur MediaIn1'],0,'Le premier plan va sur l’entrée verte.']]},
+{lv:4,t:'Le Planar Tracker',lead:'Le Planar Tracker suit une surface plane entière (écran, mur, affiche) plutôt qu’un point. Il a quatre modes.',dia:{n:[['mi','MediaIn1','src',0,1],['im','Nouvelle image','src',0,0],['pt','PlanarTracker1','track',1,1],['mo','MediaOut1','out',2,1]],e:[['mi','pt','bg'],['im','pt','fg'],['pt','mo','in']]},cap:'En mode Corner Pin, l’image branchée en premier plan est déformée en perspective et posée sur la surface suivie.',
+ steps:['Branchez le plan à suivre sur l’entrée orange d’un <b>PlanarTracker</b>.','Mode <b>Track</b> : dessinez la surface plane à suivre, puis lancez l’analyse.','Mode <b>Corner Pin</b> : l’image du premier plan est déformée et posée sur la surface.','Mode <b>Steady</b> : la surface est figée, pour peindre ou retoucher ; mode <b>Stabilize</b> : on lisse les tremblements en gardant le mouvement voulu.'],
+ tip:'Vérifiez que le suivi « colle » à la surface : passer en mode Steady aide à voir les glissements.',ref:'2D Compositing, chapitre 23 « Planar Tracking »',
+ q:[['Quel mode pose une image en perspective sur un écran filmé ?',['Steady','Corner Pin','Stabilize'],1,'Corner Pin déforme et pose l’image de premier plan.'],
+    ['Que suit le Planar Tracker ?',['Un point unique','Une surface plane','Un son'],1,'Une surface plane entière.']]},
+{lv:5,t:'Particules',lead:'Neige, poussière dorée, étincelles : un émetteur crée les particules, un rendu les transforme en image 2D.',dia:{n:[['pe','pEmitter1','part',0,0],['pr','pRender1','part',1,0],['mi','MediaIn1','src',1,2],['mg','Merge1','merge',2,1],['mo','MediaOut1','out',3,1]],e:[['pe','pr','in'],['pr','mg','fg'],['mi','mg','bg'],['mg','mo','in']]},cap:'pEmitter → pRender : rien n’est visible avant le pRender, qui produit l’image 2D posée sur la vidéo.',
+ steps:['Ajoutez un <b>pEmitter</b> : il génère les particules.','Ajoutez un <b>pRender</b> après lui : c’est lui qui produit une image.','Posez le résultat sur la vidéo avec un Merge (entrée verte).','Dans l’onglet <b>Region</b> du pEmitter, choisissez d’où partent les particules.'],
+ tip:'Branchez une forme 3D sur le pEmitter pour que les particules naissent dans un volume précis.',ref:'Particle Nodes ; 3D Compositing',
+ q:[['Quel nœud transforme les particules en image visible ?',['pEmitter','pRender','Merge'],1,'Sans pRender, aucune image 2D n’est produite.'],
+    ['Où choisit-on la zone d’émission ?',['Onglet Region du pEmitter','Dans MediaOut','Dans le Merge'],0,'L’onglet Region du pEmitter.']]},
+{lv:5,t:'La 3D',lead:'Fusion possède un vrai espace 3D : des objets, une caméra, des lumières, réunis par un Merge3D et transformés en image par un Renderer3D.',dia:{n:[['sh','Shape3D1','d3',0,0],['t3','Text3D1','d3',0,1],['cm','Camera3D1','d3',0,2],['m3','Merge3D1','d3',1,1],['r3','Renderer3D1','d3',2,1],['mo','MediaOut1','out',3,1]],e:[['sh','m3','in'],['t3','m3','in'],['cm','m3','in'],['m3','r3','in'],['r3','mo','in']]},cap:'Tout ce qui est en 3D se rassemble dans le Merge3D ; le Renderer3D « filme » la scène et sort une image 2D.',
+ steps:['Ajoutez un <b>Shape3D</b> ou un <b>Text3D</b>.','Réunissez les objets, la <b>Camera3D</b> et les lumières dans un <b>Merge3D</b>.','Ajoutez un <b>Renderer3D</b> après le Merge3D.','Reliez le Renderer3D au reste de l’arbre 2D (Merge, MediaOut).'],
+ tip:'Text3D est la version 3D de Text+, mais il n’a qu’un seul élément de shading et pas d’entrée de matériau.',ref:'3D Compositing ; 3D Nodes « Text 3D », « Renderer 3D »',
+ q:[['Quel nœud transforme la scène 3D en image 2D ?',['Merge3D','Renderer3D','Camera3D'],1,'Le Renderer3D produit l’image 2D.'],
+    ['Où réunit-on objets, caméra et lumières ?',['Merge3D','MediaIn','Background'],0,'Le Merge3D assemble la scène.']]},
+{lv:5,t:'Macros et modèles',lead:'Une macro transforme un petit arbre de nœuds en un seul outil réutilisable, qui apparaît ensuite comme un titre tout fait dans la page Montage.',dia:{n:[['bg','Background1','gen',0,0],['tx','Text1','gen',0,1],['mg','Merge1','merge',1,0],['mac','Macro « Bandeau »','merge',2,1]],e:[['bg','mg','bg'],['tx','mg','fg'],['mg','mac','in']],grp:['bg','tx','mg']},cap:'Les nœuds encadrés deviennent une seule macro ; vous choisissez les réglages qui restent modifiables (texte, couleur).',
+ steps:['Sélectionnez les nœuds de votre titre.','Clic droit > <b>Macro</b> > <b>Create Macro</b> : le Macro Editor s’ouvre.','Cochez les réglages à exposer (le texte, la couleur), donnez un nom, enregistrez.','La macro s’ajoute ensuite par clic droit > <b>Add Tool</b> > <b>Macros</b>, et peut servir de titre Fusion dans la page Montage.'],
+ tip:'Les titres Fusion de la bibliothèque d’effets sont justement des compositions enregistrées en macros.',ref:'Fusion Fundamentals, chapitre 6 « Node Groups, Macros, and Fusion Templates »',
+ q:[['Comment crée-t-on une macro ?',['Clic droit > Macro > Create Macro','Ctrl+M','Fichier > Exporter'],0,'Clic droit sur les nœuds sélectionnés > Macro > Create Macro.'],
+    ['Les titres Fusion de la bibliothèque sont…',['des vidéos','des macros','des LUT'],1,'Ce sont des compositions enregistrées en macros.']]},
+{lv:5,t:'Expressions et instances',lead:'Deux techniques de pro pour relier des réglages entre eux au lieu de tout refaire à la main.',dia:{n:[['b1','Blur1','fx',0,0],['b2','Instance_Blur1','fx',1,0],['t1','Transform1','fx',0,2],['t2','Transform2 (= Transform1)','fx',2,2]],e:[],lk:[['b1','b2','instance'],['t1','t2','expression']]},cap:'En pointillés : les liens invisibles dans l’arbre. Une instance copie tous les réglages ; une expression relie un paramètre à un autre.',
+ steps:['<b>Instance</b> : copiez un nœud (<kbd>Ctrl</kbd>+<kbd>C</kbd>), puis clic droit > <b>Paste Instance</b> (<kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>V</kbd>).','Modifier l’original modifie l’instance, et inversement.','<b>Expression</b> : dans un champ de valeur, tapez <kbd>=</kbd> : un champ SimpleExpression s’ouvre.','Écrivez une formule qui lit un autre paramètre ; la valeur suit désormais automatiquement.'],
+ tip:'Commencez par les instances : c’est la façon la plus simple d’appliquer le même effet à plusieurs branches.',ref:'Fusion Fundamentals, « Instancing » ; « SimpleExpressions »',
+ q:[['Quel raccourci colle une instance ?',['Ctrl+V','Ctrl+Maj+V','Ctrl+I'],1,'Paste Instance = Ctrl+Maj+V (Cmd+Maj+V sur Mac).'],
+    ['Comment ouvrir une SimpleExpression ?',['Taper = dans un champ','Clic du milieu','Maj+E'],0,'Un signe égal dans un champ de valeur ouvre l’expression.']]}
+];
+L.unshift({lv:0,t:'Fusion : pour quoi faire ?',lead:'Fusion est l’atelier d’effets visuels et de graphisme animé de Resolve. Mais beaucoup d’effets se font plus vite ailleurs : savoir choisir la bonne page fait gagner des heures.',dia:'when',cap:'Le manuel répartit les effets entre trois pages : Montage (ou Cut) pour le simple et rapide, Étalonnage pour la retouche d’image, Fusion pour le complexe.',
+ steps:['<b>Restez dans Montage ou Cut</b> pour les transitions, fondus, incrustations simples, image dans l’image, changements de vitesse et titres de bas d’écran : le manuel les dit plus rapides et plus efficaces là.','<b>Allez dans Étalonnage</b> pour la retouche beauté et les petites réparations : Tracker, Face Refinement et Patch Replacer y sont plus directs.','<b>Passez à Fusion</b> dès qu’il y a plus de deux ou trois calques, un fond vert ou bleu, un remplacement de ciel, un objet à effacer, de la 3D intégrée à une image réelle, un écran partagé, du graphisme animé ou des images clés précises.','<b>Profitez de Fusion sans l’ouvrir</b> : les titres Fusion de la page Montage sont des compositions Fusion prêtes, réglables dans l’Inspecteur.'],
+ tip:'Fusion apporte aussi : texte 2D et 3D, particules, peinture et rotoscopie, suivi plan (Planar Tracker), déformations, nœuds stéréo et VR, et nœuds « Deep Pixel » pour recomposer des rendus 3D.',ref:'Fusion Fundamentals, chapitre 1 « Introduction to Compositing in Fusion »',
+ q:[['Pour un simple fondu enchaîné entre deux plans, quelle page choisir ?',['Fusion','Montage ou Cut','Fairlight'],1,'Transitions et fondus sont plus rapides dans Montage ou Cut.'],
+    ['Lequel de ces effets est fait pour Fusion ?',['Une incrustation sur fond vert','Un changement de vitesse','Un titre de bas d’écran simple'],0,'Le manuel range les fonds verts, remplacements de ciel et effacements d’objets dans Fusion.']]});
+L.splice(13,0,{lv:3,t:'Peindre et effacer (Paint)',lead:'Le nœud Paint peint directement sur l’image : retoucher, cloner une zone propre sur un défaut, peindre un masque.',dia:{n:[['mi','MediaIn1','src',0,1],['pa','Paint1 (Clone)','fx',1,1],['mo','MediaOut1','out',2,1]],e:[['mi','pa','in'],['pa','mo','in']],hl:'pa'},cap:'Paint s’insère en ligne, entre l’image et la sortie : chaque coup de pinceau est stocké dans le nœud.',
+ steps:['Sélectionnez MediaIn1, <kbd>Maj</kbd>+<kbd>Espace</kbd>, tapez « paint ».','Choisissez l’outil <b>Stroke</b> et le mode <b>Clone</b> dans l’Inspecteur.','Désignez la zone source propre, puis peignez sur le défaut.','Si le plan bouge, combinez avec un suivi (leçons du niveau 5) pour que la retouche reste en place.'],
+ tip:'Pour un défaut fixe sur un plan fixe, un seul coup de pinceau Clone suffit souvent ; pour un plan mobile, le mode Steady du Planar Tracker fige d’abord la surface.',ref:'Paint Node ; 2D Compositing, « Planar Tracking »',
+ q:[['Quel mode du Stroke recopie une zone propre sur un défaut ?',['Clone','Erase','Merge'],0,'Le mode Clone du Stroke.'],
+    ['Où sont stockés les coups de pinceau ?',['Dans le nœud Paint','Dans la timeline','Dans MediaOut'],0,'Chaque trait vit dans le nœud Paint.']]});
+L.push({lv:5,t:'Organiser et accélérer',lead:'Une composition grossit vite. Ces outils d’organisation et de vitesse font la différence entre un arbre lisible et un plat de spaghettis.',dia:{n:[['mi','MediaIn1','src',0,1],['g','Groupe « Titre »','merge',1,0],['r','Router','fx',1,1],['b1','Blur1','fx',2,0],['b2','Glow1','fx',2,2],['mo','MediaOut1','out',3,1]],e:[['mi','r','in'],['r','b1','in'],['r','b2','in'],['b1','mo','in']]},cap:'Un router (petit point sur un fil) permet de dévier un fil et d’envoyer une même sortie vers plusieurs nœuds ; un groupe replie plusieurs nœuds en un seul.',
+ steps:['<b>Désactiver un nœud</b> sans le supprimer : <kbd>Ctrl</kbd>+<kbd>P</kbd> (Pass Through).','<b>Grouper</b> : sélectionnez des nœuds, clic droit > Group (<kbd>Ctrl</kbd>+<kbd>G</kbd>) ; ouvrir le groupe : double-clic ou <kbd>Ctrl</kbd>+<kbd>E</kbd>.','<b>Router</b> : <kbd>Alt</kbd>+clic sur un fil pour y ajouter un point de passage, qui peut aussi se brancher vers plusieurs nœuds.','<b>Annoter</b> : Sticky Note pour une note, Underlay pour encadrer une zone de l’arbre (Maj+Espace, tapez « sticky » ou « under »).'],
+ tip:'Pour aller vite : décochez <b>HiQ</b> pendant le travail (qualité finale seulement au rendu), activez <b>Prx</b> (prévisualisation basse résolution), coupez <b>MB</b> (flou de mouvement), et raccourcissez la <b>render range</b> (lignes jaunes de la règle de temps) à la portion travaillée : cela ne coupe pas le plan dans la timeline.',ref:'Fusion Fundamentals, chapitres 2 et 5 ; « Render Range »',
+ q:[['Quel raccourci met un nœud en Pass Through ?',['Ctrl+P','Ctrl+D','Ctrl+L'],0,'Ctrl+P (Cmd+P sur Mac) désactive le nœud.'],
+    ['Raccourcir la render range…',['coupe le plan dans la timeline','limite seulement la lecture et la prévisualisation dans Fusion','supprime des images clés'],1,'Le manuel précise que la timeline n’est pas modifiée.']]});
+const X={
+'Fusion : pour quoi faire ?':{fn:[['Page Montage / Cut','Transitions, fondus, image dans l’image, retiming, titres simples'],['Page Étalonnage','Beauté, petites réparations, Face Refinement, Patch Replacer'],['Page Fusion','Composites multicalques, fonds verts, 3D, particules, graphisme animé'],['Fusion Studio','Logiciel séparé : entrée par Loader, sortie par Saver, rendu sur disque']],
+ tips:['Fusion travaille un plan à la fois : pour un effet sur toute une séquence, un calque de réglage ou un effet de la page Montage est souvent plus simple.','Si vous connaissez les nœuds de la page Étalonnage, vous avez déjà compris le principe de Fusion.']},
+'Où se trouve Fusion':{fn:[['Visualiseurs','Deux écrans pour comparer une étape et le résultat'],['Barre d’outils','Les outils les plus courants en un clic'],['Éditeur de nœuds','L’arbre de la composition'],['Inspecteur','Les réglages du nœud sélectionné'],['Règle de temps','Lecture, render range (lignes jaunes), images clés']],
+ tips:['Panneau perdu ou écran déréglé : menu Espace de travail > Réinitialiser l’interface.','Les boutons HiQ, MB et Prx sous les visualiseurs règlent la qualité de prévisualisation (voir la dernière leçon).']},
+'Penser en nœuds':{fn:[['MediaIn','Le plan de la timeline, point de départ'],['MediaOut','Ce qui repart vers la timeline'],['Entrées / sortie','Triangles colorés en entrée, carré en sortie']],
+ tips:['Un nœud qui n’aboutit pas à MediaOut ne sert à rien dans le montage.','Branchez un nœud entre deux autres en le déposant sur le fil qui les relie.']},
+'Regarder : visualiseurs et Inspecteur':{fn:[['1 / 2','Afficher le nœud dans le visualiseur gauche / droit'],['C','Couleurs ou couche alpha'],['Ctrl+L','Verrouiller un nœud (Locked)'],['Ctrl+1','Taille par défaut de la vue']],
+ tips:['Gardez MediaOut dans le visualiseur 2 en permanence et promenez le 1 de nœud en nœud.','Un damier (Checker Underlay) dans le visualiseur montre clairement ce qui est transparent.']},
+'Ajouter un outil':{fn:[['Maj+Espace','Select Tool : chercher un outil par son nom'],['Clic droit > Add Tool','Les outils par catégorie'],['Barre d’outils','Background, Text+, Merge, Transform, Blur, masques…']],
+ tips:['Maj+Espace répété ajoute plusieurs outils à la suite sans toucher la souris.','Remplacer un outil sans casser les fils : clic droit > Replace Tool.']},
+'Le Merge et ses couleurs':{fn:[['Background (orange)','L’image de dessous, qui fixe la résolution'],['Foreground (vert)','L’image posée dessus'],['Masque (bleu)','La zone où le Merge agit'],['Ctrl+T','Inverser fond et premier plan']],
+ tips:['Un Merge par élément ajouté : trois logos = trois Merge en chaîne, lisibles de gauche à droite.','Le Merge règle aussi taille, position, angle et mode de fusion du premier plan : pas besoin de Transform pour un placement fixe.']},
+'Un premier titre':{fn:[['Text+','Texte 2D avec mise en page et animation'],['Shading','Jusqu’à 8 éléments : remplissage, contour, ombre, fond…'],['Layout','Texte en ligne, dans un cadre, sur un cercle…'],['Background','Fond uni ou dégradé']],
+ tips:['Pour qu’un titre soit lisible sur toute image, activez un élément de fond ou d’ombre dans Shading plutôt qu’un Background séparé.','Un titre réussi peut devenir une macro réutilisable (niveau 6).']},
+'Images clés':{fn:[['Losange','Poser ou retirer une image clé sur un réglage'],['Keyframes','Voir et décaler toutes les clés dans le temps'],['Spline','Régler la forme du mouvement']],
+ tips:['Animez un Transform placé sur la branche de l’élément plutôt que le Merge : vous gardez le placement et l’animation séparés.','Faites glisser un nœud sur la règle de temps pour caler la render range sur sa durée.']},
+'Le Spline Editor : adoucir':{fn:[['Smooth (Maj+S)','Départ et arrivée en douceur'],['Linear','Vitesse constante'],['Step In / Step Out','Saut d’une valeur à l’autre, sans transition'],['Scale to Fit (Ctrl+F)','Cadrer toutes les courbes dans l’éditeur']],
+ tips:['Une courbe plate = rien ne bouge ; une courbe raide = mouvement rapide.','Les poignées d’une clé sélectionnée permettent d’accentuer l’accélération à la main.']},
+'Texte lettre par lettre (Follower)':{fn:[['Follower','Modificateur qui décale l’animation lettre par lettre'],['Modifiers','Les propriétés animées des lettres'],['Timing','Le délai entre caractères']],
+ tips:['Animez l’opacité et une petite montée en position ensemble : l’apparition paraît plus naturelle.','Rien ne bouge ? Une image clé manque dans l’onglet Modifiers.']},
+'Les masques':{fn:[['Rectangle / Ellipse','Formes simples'],['Polygon / BSpline','Contours dessinés point par point'],['Invert','Agir hors de la forme'],['Soft Edge','Adoucir le bord']],
+ tips:['Un masque peut s’animer avec des images clés, ou suivre un Tracker.','Plusieurs masques peuvent se combiner entre eux avant d’être branchés.']},
+'Peindre et effacer (Paint)':{fn:[['Stroke','Le pinceau'],['Clone','Recopier une zone source'],['Paint','Nœud qui stocke tous les traits']],
+ tips:['Travaillez sur une image figée (Steady) puis remettez le mouvement : la retouche reste invisible.']},
+'Incrustation sur fond vert':{fn:[['Pipette','Échantillonner la couleur du fond'],['Gain','Rendre le fond plus transparent, avec prudence'],['Onglets','Key, Pre-Matte, Matte, Fringe, Tuning, Mask, Settings'],['C','Contrôler l’alpha dans le visualiseur']],
+ tips:['Le Delta Keyer n’est pas limité au vert ou au bleu : il peut détourer n’importe quelle couleur.','Un masque grossier (garbage matte) autour du sujet élimine les bords du décor de tournage.']},
+'Magic Mask (Studio)':{fn:[['Trait','Désigner le sujet'],['Suivi','Calculer le masque sur tout le plan'],['Use Legacy Magic Mask','Ancien moteur, pour les vieux projets']],
+ tips:['Vérifiez toujours quelques images : un détourage IA peut « baver » ponctuellement.']},
+'Le Tracker':{fn:[['Track Forward','Lancer le suivi vers l’avant'],['Operation','Match Move, Corner Position…'],['Entrée verte','L’élément à accrocher']],
+ tips:['Choisissez un point très contrasté qui reste visible tout le plan.','Le Tracker peut aussi stabiliser un plan qui tremble.']},
+'Le Planar Tracker':{fn:[['Track','Suivre la surface'],['Steady','Figer la surface pour retoucher'],['Corner Pin','Poser une image en perspective'],['Stabilize','Lisser les tremblements']],
+ tips:['Une surface texturée et plane (affiche, écran, mur) se suit beaucoup mieux qu’une zone unie.']},
+'Particules':{fn:[['pEmitter','Crée les particules'],['pRender','Produit l’image 2D'],['Region','Zone d’émission']],
+ tips:['Les particules peuvent naître d’un objet 3D branché sur le pEmitter.','Effets doux pour une vidéo de méditation : poussière dorée lente, peu de particules, flou léger.']},
+'La 3D':{fn:[['Shape3D / Text3D','Objets et texte en relief'],['Camera3D','Le point de vue'],['Merge3D','Réunit la scène'],['Renderer3D','Sort une image 2D']],
+ tips:['Une scène 3D sans caméra se voit par la vue par défaut : ajoutez une Camera3D pour cadrer et animer.','Le résultat 3D se mélange ensuite à la vidéo avec un Merge 2D classique.']},
+'Macros et modèles':{fn:[['Macro > Create Macro','Transformer des nœuds en outil'],['Réglages publiés','Ce qui reste modifiable'],['Add Tool > Macros','Réutiliser la macro']],
+ tips:['Une macro bien faite = une charte graphique respectée dans toutes vos vidéos (bandeaux, génériques).']},
+'Expressions et instances':{fn:[['Paste Instance (Ctrl+Maj+V)','Copie liée d’un nœud'],['= dans un champ','SimpleExpression'],['Publish / Connect','Relier un réglage à un autre']],
+ tips:['Instance = même effet partout ; Expression = un réglage qui dépend d’un autre (par exemple une position qui suit une autre).']},
+'Organiser et accélérer':{fn:[['Ctrl+P','Pass Through (désactiver)'],['Ctrl+G / Ctrl+E','Grouper / ouvrir un groupe'],['Alt+clic sur un fil','Ajouter un router'],['HiQ / Prx / MB','Qualité, proxy, flou de mouvement en prévisualisation']],
+ tips:['Une fois l’effet fini, activez le cache de rendu du clip dans la page Montage (Render Cache Fusion Output) : la lecture redevient fluide.']}
+};
+const nodeW=150,nodeH=40,colW=200,rowH=86,pad=30;
+function graph(d){
+ const cols=Math.max(...d.n.map(n=>n[3]))+1,rows=Math.max(...d.n.map(n=>n[4]))+1;
+ const W=pad*2+(cols-1)*colW+nodeW,H=pad*2+(rows-1)*rowH+nodeH+(d.v?22:0);
+ const P={};d.n.forEach(n=>P[n[0]]={x:pad+n[3]*colW,y:pad+n[4]*rowH,l:n[1],k:n[2]});
+ let s='';
+ if(d.grp){const g=d.grp.map(i=>P[i]);const x0=Math.min(...g.map(p=>p.x))-12,y0=Math.min(...g.map(p=>p.y))-12,x1=Math.max(...g.map(p=>p.x))+nodeW+12,y1=Math.max(...g.map(p=>p.y))+nodeH+12;s+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="10" fill="none" stroke="var(--or)" stroke-dasharray="6 5"/>`}
+ d.e.forEach(([a,b,p])=>{const A=P[a],B=P[b];const x1=A.x+nodeW,y1=A.y+nodeH/2;let x2=B.x,y2=B.y+nodeH/2;if(p==='fg')y2=B.y+8;if(p==='mask')y2=B.y+nodeH-8;if(A.x>=B.x){x2=B.x+nodeW/2;y2=A.y<B.y?B.y:B.y+nodeH}
+  const mx=(x1+x2)/2;s+=`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" fill="none" stroke="${PC[p]}" stroke-width="2.5"/><path d="M${x2-9} ${y2-6}L${x2} ${y2}L${x2-9} ${y2+6}z" fill="${PC[p]}"/>`});
+ (d.lk||[]).forEach(([a,b,t])=>{const A=P[a],B=P[b];s+=`<path d="M${A.x+nodeW} ${A.y+nodeH/2}L${B.x} ${B.y+nodeH/2}" stroke="var(--wh)" stroke-dasharray="5 5" fill="none" stroke-width="1.5"/><text x="${(A.x+nodeW+B.x)/2}" y="${A.y+nodeH/2-8}" text-anchor="middle" font-size="13" fill="var(--wh)">${t}</text>`});
+ d.n.forEach(n=>{const p=P[n[0]],c=K[p.k][0],hl=d.hl===n[0];s+=`<g><rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="6" fill="var(--node)" stroke="${hl?'var(--or)':c}" stroke-width="${hl?3:2}"/><rect x="${p.x}" y="${p.y}" width="6" height="${nodeH}" rx="3" fill="${c}"/><text x="${p.x+nodeW/2+3}" y="${p.y+nodeH/2+5}" text-anchor="middle" font-size="${p.l.length>18?11.5:13.5}" fill="#eef0f2">${p.l}</text></g>`});
+ (d.v||[]).forEach(([i,v])=>{const p=P[i];s+=`<circle cx="${p.x+nodeW/2}" cy="${p.y+nodeH+14}" r="9" fill="${v===1?'var(--wh)':'var(--or)'}"/><text x="${p.x+nodeW/2}" y="${p.y+nodeH+18.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#1b1d20">${v}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schéma de nœuds">${s}</svg>`;
+}
+function ui(){
+ const z=(x,y,w,h,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c||'var(--node)'}" stroke="#4a4f55"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="14" fill="#eef0f2">${t}</text>`;
+ return `<svg viewBox="0 0 760 400" role="img" aria-label="Interface de la page Fusion">${z(16,16,272,160,'Visualiseur 1')}${z(300,16,272,160,'Visualiseur 2')}${z(584,16,160,368,'Inspecteur','#2a3a4a')}${z(16,186,556,26,'Règle de temps et transport','#2b2f33')}${z(16,220,556,36,'Barre d’outils : Background, Text+, Merge, Transform, Blur, masques…','#3a3326')}${z(16,264,556,120,'Éditeur de nœuds','#25282b')}</svg>`;
+}
+function curve(){
+ const ax=(x)=>`<line x1="${x}" y1="250" x2="${x+300}" y2="250" stroke="#4a4f55"/><line x1="${x}" y1="40" x2="${x}" y2="250" stroke="#4a4f55"/>`;
+ const k=(x,y)=>`<rect x="${x-6}" y="${y-6}" width="12" height="12" transform="rotate(45 ${x} ${y})" fill="var(--or)"/>`;
+ return `<svg viewBox="0 0 760 300" role="img" aria-label="Interpolation linéaire et lisse">${ax(40)}${ax(420)}<path d="M60 230L320 60" stroke="var(--wh)" stroke-width="3" fill="none"/>${k(60,230)}${k(320,60)}<path d="M440 230C560 230 580 60 700 60" stroke="var(--gr)" stroke-width="3" fill="none"/>${k(440,230)}${k(700,60)}<text x="190" y="285" text-anchor="middle" font-size="15" fill="#eef0f2">Linear : vitesse constante</text><text x="570" y="285" text-anchor="middle" font-size="15" fill="#eef0f2">Smooth (Maj+S) : départ et arrivée doux</text><text x="40" y="30" font-size="13" fill="#a3a8ae">valeur</text><text x="420" y="30" font-size="13" fill="#a3a8ae">valeur</text></svg>`;
+}
+function matte(){
+ const fig=(x,f,bgc)=>`<rect x="${x}" y="20" width="220" height="160" rx="6" fill="${bgc}"/><circle cx="${x+110}" cy="78" r="26" fill="${f}"/><path d="M${x+60} 180Q${x+60} 112 ${x+110} 112Q${x+160} 112 ${x+160} 180z" fill="${f}"/>`;
+ return `<svg viewBox="0 0 760 230" role="img" aria-label="Plan sur fond vert et sa couche alpha">${fig(30,'#d7a27a','#2fa84f')}${fig(270,'#ffffff','#000000')}${fig(510,'#d7a27a','#3b4a63')}<text x="140" y="212" text-anchor="middle" font-size="14" fill="#eef0f2">Plan sur fond vert</text><text x="380" y="212" text-anchor="middle" font-size="14" fill="#eef0f2">Alpha (touche C)</text><text x="620" y="212" text-anchor="middle" font-size="14" fill="#eef0f2">Résultat sur le décor</text></svg>`;
+}
+function when(){
+ const col=(x,t,c,items)=>`<rect x="${x}" y="20" width="232" height="280" rx="10" fill="var(--node)" stroke="${c}" stroke-width="2"/><rect x="${x}" y="20" width="232" height="44" rx="10" fill="${c}"/><text x="${x+116}" y="48" text-anchor="middle" font-size="16" font-weight="600" fill="#1b1d20">${t}</text>`+items.map((it,i)=>`<text x="${x+18}" y="${96+i*32}" font-size="14" fill="#eef0f2">${it}</text>`).join('');
+ return `<svg viewBox="0 0 760 320" role="img" aria-label="Quelle page pour quel effet">${col(16,'Montage / Cut','#9aa3ad',['Transitions, fondus','Image dans l’image','Changement de vitesse','Titres de bas d’écran','Titres Fusion tout faits','→ simple et rapide'])}${col(264,'Étalonnage','#b06cf0',['Retouche beauté','Petites réparations','Tracker de fenêtres','Face Refinement','Patch Replacer','→ retouche d’image'])}${col(512,'Fusion','#f0892c',['Plus de 2–3 calques','Fond vert ou bleu','Ciel, objet à effacer','3D, particules','Graphisme animé','→ composite complexe'])}</svg>`;
+}
+function draw(d){return d==='when'?when():d==='ui'?ui():d==='curve'?curve():d==='matte'?matte():graph(d)}
+let done={},cur=0;
+try{done=JSON.parse(localStorage.getItem('fusionDone')||'{}')}catch(e){}
+try{const h=location.hash.match(/^#lecon-(\d+)$/);if(h)cur=Math.min(L.length-1,+h[1]-1);else cur=+(localStorage.getItem('fusionCur')||0)}catch(e){}
+function save(){try{localStorage.setItem('fusionDone',JSON.stringify(done));localStorage.setItem('fusionCur',cur)}catch(e){}}
+function progress(){const n=Object.keys(done).length;document.getElementById('pct').textContent=`${n} leçon${n>1?'s':''} validée${n>1?'s':''} sur ${L.length}`;document.getElementById('pbar').style.width=(n/L.length*100)+'%'}
+function nav(){document.getElementById('nav').innerHTML=LV.map((v,i)=>`<div class="lvl"><h4><span style="background:${v.c}"></span>${v.n}</h4>${L.map((l,j)=>l.lv!==i?'':`<button data-i="${j}" aria-current="${j===cur}"><span class="dot ${done[j]?'ok':''}">${done[j]?'✓':''}</span>${j+1}. ${l.t}</button>`).join('')}</div>`).join('')}
+function show(i){cur=i;save();const l=L[i],v=LV[l.lv];
+ document.getElementById('main').innerHTML=`<span class="tag" style="background:${v.c}">${v.n}</span><h2>${i+1}. ${l.t}</h2><p class="lead">${l.lead}</p>
+ <div class="fig">${draw(l.dia)}</div><p class="cap">${l.cap}</p>
+ ${typeof l.dia==='object'?'<div class="legend"><span><i style="background:var(--or)"></i>arrière-plan (Background)</span><span><i style="background:var(--gr)"></i>premier plan (Foreground)</span><span><i style="background:var(--bl)"></i>masque</span><span><i style="background:var(--wh)"></i>image</span></div>':''}
+ ${l.dia2?`<div class="fig" style="margin-top:14px;min-height:0">${draw(l.dia2)}</div>`:''}
+ <div class="cols"><div><h3>Pas à pas</h3><ol class="steps">${l.steps.map(s=>`<li>${s}</li>`).join('')}</ol><div class="card tip" style="margin-top:16px"><b>Bon à savoir.</b> ${l.tip}</div>${X[l.t]?`<h3>Fonctions clés</h3><table class="fn">${X[l.t].fn.map(f=>`<tr><th>${f[0]}</th><td>${f[1]}</td></tr>`).join('')}</table><h3>Astuces</h3><ul class="tips">${X[l.t].tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}<p class="ref">Dans le manuel : ${l.ref}</p></div>
+ <div class="card quiz"><h3 style="margin-top:0">Vérifiez vos acquis</h3>${l.q.map((q,qi)=>`<div class="q" data-q="${qi}"><p>${q[0]}</p>${q[1].map((o,oi)=>`<button class="opt" data-q="${qi}" data-o="${oi}">${o}</button>`).join('')}<div class="fb" id="fb${qi}"></div></div>`).join('')}<p class="fb" id="res">${done[i]?'Leçon déjà validée.':'Répondez juste aux deux questions pour valider la leçon.'}</p></div></div>
+ <div class="pager"><button class="btn" id="prev" ${i===0?'disabled':''}>Leçon précédente</button><button class="btn main" id="next">${i===L.length-1?'Revenir au début':'Leçon suivante'}</button></div>`;
+ nav();try{history.replaceState(null,'','#lecon-'+(i+1))}catch(e){}
+ const ok=new Set();
+ document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{const qi=+b.dataset.q,oi=+b.dataset.o,q=l.q[qi];
+  document.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(x=>x.classList.remove('good','bad'));
+  const right=oi===q[2];b.classList.add(right?'good':'bad');document.getElementById('fb'+qi).textContent=(right?'Juste. ':'Pas tout à fait. ')+q[3];
+  if(right)ok.add(qi);else ok.delete(qi);
+  if(ok.size===l.q.length){done[i]=1;save();progress();nav();document.getElementById('res').textContent='Leçon validée. Passez à la suivante quand vous voulez.'}}));
+ document.getElementById('prev').onclick=()=>{show(i-1);scrollTo(0,0)};
+ document.getElementById('next').onclick=()=>{show(i===L.length-1?0:i+1);scrollTo(0,0)};
+}
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){show(+b.dataset.i);scrollTo(0,0)}});
+addEventListener('hashchange',()=>{const h=location.hash.match(/^#lecon-(\d+)$/);if(h&&+h[1]-1!==cur)show(Math.min(L.length-1,+h[1]-1))});
+const dlg=document.getElementById('sync'),ta=document.getElementById('code'),msg=document.getElementById('syncMsg');
+const mk=()=>'AF1-'+L.map((l,j)=>done[j]?1:0).join('');
+document.getElementById('syncBtn').onclick=()=>{ta.value=mk();msg.textContent='';try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}};
+document.getElementById('closeSync').onclick=()=>dlg.close?dlg.close():dlg.removeAttribute('open');
+document.getElementById('copyCode').onclick=()=>{ta.value=mk();ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>msg.textContent='Code copié.',()=>msg.textContent='Sélectionnez le code et copiez-le avec Ctrl+C.')};
+document.getElementById('loadCode').onclick=()=>{const v=ta.value.trim().match(/^AF1-([01]+)$/);if(!v||v[1].length!==L.length){msg.textContent='Code non reconnu : vérifiez qu’il commence par AF1- et qu’il est complet.';return}
+ done={};[...v[1]].forEach((c,j)=>{if(c==='1')done[j]=1});save();progress();show(cur);msg.textContent='Progression chargée.'};
+if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+progress();show(Math.max(0,Math.min(L.length-1,cur||0)));
+}
+</script>
+</body>
+</html>
