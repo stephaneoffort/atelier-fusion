@@ -62,6 +62,9 @@ kbd{font:600 14px "IBM Plex Sans",sans-serif;background:var(--panel);border:1px 
 .labctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-top:10px}.labctl output{font-variant-numeric:tabular-nums;color:var(--soft)}
 .labctl input[type=range]{width:100%;height:32px;accent-color:var(--or)}.labbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.labnote{font-size:15px;color:var(--soft);margin:12px 0 0}
 @media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+.chal{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--or);border-radius:10px;background:var(--bg)}
+.chalhead{display:flex;justify-content:space-between;gap:8px;font-size:14px}.chalhead span{color:var(--soft)}.chalq{margin:6px 0 8px;font-size:15px}
+.chalbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.chalbar i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}.chalfb{font-size:15px;margin:8px 0 0}
 .ref{font-size:14px;color:var(--soft)}
 .quiz .q{margin:0 0 16px}
 .quiz p{margin:0 0 8px;font-weight:600}
@@ -349,8 +352,88 @@ function flabRun(root){const id=root.dataset.flab,L=FLAB[id];if(!BG.a)BG.a=bgSce
  root.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{if(!playing)frame(performance.now())}));
  root.querySelector('[data-reset]').onclick=()=>{L.s.forEach(s=>root.querySelector('#fl-'+id+'-'+s[0]).value=s[4]);frame(performance.now())};
  const pb=root.querySelector('[data-play]');if(pb){pb.textContent=playing?'Pause':'Lecture';pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pause':'Lecture';t0=performance.now()-tt*2600;frame(performance.now())}}
- if(L.anim&&!playing)tt=.5;frame(performance.now())}
+ if(L.anim&&!playing)tt=.5;frame(performance.now());chalSetup(root,id,CH[id],'fl-',()=>{if(!playing)frame(performance.now())})}
 const FLABS={'Le Merge et ses couleurs':['merge'],'Un premier titre':['text'],'Images clés':['transform','keys'],'Le Spline Editor : adoucir':['keys'],'Texte lettre par lettre (Follower)':['follower'],'Les masques':['mask'],'Incrustation sur fond vert':['keyer'],'Le Tracker':['tracker'],'Particules':['particles'],'La 3D':['d3'],'Organiser et accélérer':['quality']};
+
+/* ===== Défis guidés : consigne, état de départ, jauge de proximité, explication ===== */
+function chalSetup(root,id,list,pre,redraw){if(!list||!list.length)return;
+ const box=document.createElement('div');box.className='chal';root.querySelector('.labctl').appendChild(box);let k=0,won=false;
+ const val=n=>+root.querySelector('#'+pre+id+'-'+n).value;
+ const setv=(n,v)=>{const el=root.querySelector('#'+pre+id+'-'+n);if(el){el.value=v}};
+ const score=c=>{const ks=Object.keys(c.ok);let tot=0;ks.forEach(n=>{const[a,b]=c.ok[n],el=root.querySelector('#'+pre+id+'-'+n),span=(+el.max-+el.min)||1,v=val(n);const d=v<a?a-v:v>b?v-b:0;tot+=Math.max(0,1-d/(span*.5))});return tot/ks.length};
+ const done=c=>Object.keys(c.ok).every(n=>{const v=val(n);return v>=c.ok[n][0]-1e-9&&v<=c.ok[n][1]+1e-9});
+ const show=()=>{const c=list[k];won=false;box.innerHTML=`<div class="chalhead"><b>Défi ${k+1} sur ${list.length}</b><span>${c.lvl||''}</span></div><p class="chalq">${c.q}</p><div class="chalbar"><i></i></div><p class="chalfb">Déplacez les curseurs : la jauge se remplit quand vous vous approchez.</p><div class="labbtn"><button class="btn" data-hint>Un indice</button><button class="btn" data-restart>Recommencer ce défi</button></div>`;
+  box.querySelector('[data-hint]').onclick=()=>{box.querySelector('.chalfb').textContent='Indice : '+c.hint};
+  box.querySelector('[data-restart]').onclick=()=>start();check()};
+ const start=()=>{const c=list[k];root.querySelectorAll('input[type=range]').forEach(el=>el.value=el.defaultValue);Object.entries(c.start||{}).forEach(([n,v])=>setv(n,v));show();redraw()};
+ const check=()=>{const c=list[k];if(!c||won)return;const s=done(c)?1:Math.min(.95,score(c));const bar=box.querySelector('.chalbar i');if(bar){bar.style.width=(s*100)+'%';bar.style.background=s>=1?'var(--gr)':'var(--or)'}
+  if(s>=1){won=true;box.querySelector('.chalfb').innerHTML=`<b>Réussi.</b> ${c.why}`;const nb=document.createElement('button');nb.className='btn main';nb.textContent=k<list.length-1?'Défi suivant':'Recommencer les défis';nb.onclick=()=>{k=(k+1)%list.length;start()};box.querySelector('.labbtn').appendChild(nb)}};
+ root.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',check));
+ const rs=root.querySelector('[data-reset]');if(rs)rs.addEventListener('click',()=>setTimeout(check,0));
+ start()}
+const CH={
+/* ---------- Atelier Couleur ---------- */
+ wheels:[
+  {lvl:'facile',q:'L’image est surexposée : le ciel et le mur blanc sont brûlés. Ramenez les hautes lumières avec Gain, entre 0,85 et 0,95.',start:{gain:1.4},ok:{gain:[.85,.95]},hint:'Gain agit surtout sur les blancs : descendez-le, en regardant le haut de la forme d’onde redescendre sous la ligne « blanc ».',why:'Gain déplace le point blanc. En le baissant, les zones brûlées retrouvent du détail, tandis que les noirs bougent à peine.'},
+  {lvl:'moyen',q:'Les noirs sont délavés et grisâtres. Rendez-les plus denses avec Lift, entre −0,15 et −0,05, sans toucher au reste.',start:{lift:.2},ok:{lift:[-.15,-.05],gain:[.95,1.05]},hint:'Lift agit surtout près du noir : baissez-le jusqu’à ce que le bas de la forme d’onde touche presque la ligne « noir ».',why:'Baisser Lift descend le point noir : le contraste augmente et l’image gagne en densité, sans brûler les blancs.'},
+  {lvl:'avancé',q:'Image juste, mais un peu sombre. Éclaircissez les tons moyens avec Gamma (entre 0,1 et 0,25) en gardant Lift et Gain neutres.',ok:{gamma:[.1,.25],lift:[-.02,.02],gain:[.97,1.03]},hint:'Seul Gamma doit bouger. Regardez le milieu de la forme d’onde monter, alors que le haut et le bas restent en place.',why:'Gamma éclaircit les tons moyens en touchant peu aux extrêmes : c’est le réglage de la luminosité perçue.'}],
+ balance:[
+  {lvl:'facile',q:'Le plan est trop bleu, comme filmé à l’ombre. Réchauffez-le avec Temp pour revenir près du neutre (entre −0,1 et 0,1).',start:{temp:-.8},ok:{temp:[-.1,.1]},hint:'Temp va du bleu (à gauche) à l’orange (à droite) : montez-le.',why:'Temp est un Gain coloré sur l’axe bleu ↔ orange, celui de la lumière naturelle. Le mur blanc redevient blanc.'},
+  {lvl:'moyen',q:'Un éclairage au néon a donné une teinte verte. Corrigez-la avec Tint (entre −0,1 et 0,1).',start:{tint:-.7},ok:{tint:[-.1,.1]},hint:'Tint va du vert vers le magenta : poussez vers le magenta.',why:'Tint corrige l’axe vert ↔ magenta des éclairages artificiels, en ajoutant du magenta (le « moins vert »).'},
+  {lvl:'avancé',q:'Donnez du relief : Contrast entre 1,2 et 1,4, avec un Pivot un peu plus bas (entre 0,35 et 0,42) pour ne pas boucher les ombres.',ok:{contrast:[1.2,1.4],pivot:[.35,.42]},hint:'Montez Contrast, puis descendez légèrement Pivot.',why:'Le contraste écarte ombres et lumières autour du pivot. Un pivot plus bas protège les zones sombres de l’écrasement.'}],
+ sat:[
+  {lvl:'facile',q:'Les couleurs sont criardes. Revenez à une saturation naturelle (Saturation entre 45 et 55).',start:{sat:92},ok:{sat:[45,55]},hint:'50 est la valeur neutre.',why:'Saturation agit sur toutes les couleurs de la même façon : 50 = l’original.'},
+  {lvl:'moyen',q:'Donnez de la vie aux couleurs ternes (ciel pâle, mur) sans rendre la chemise fluo : Color Boost au-dessus de 40, Saturation restée à 50.',ok:{boost:[40,100],sat:[48,52]},hint:'Ne touchez pas Saturation : seul Color Boost bouge.',why:'Color Boost renforce surtout les couleurs peu saturées. La chemise rouge, déjà vive, change peu : c’est la « vibrance ».'}],
+ hdr:[
+  {lvl:'moyen',q:'La porte est un trou noir sans détail. Débouchez-la avec la zone Dark (au moins 0,5), sans toucher au ciel (Specular et Light à 0).',ok:{dark:[.5,1],spec:[-.05,.05],light:[-.05,.05]},hint:'Seule la zone Dark doit monter.',why:'Dark agit seulement sur les ombres profondes : la porte s’éclaircit, le ciel et le soleil ne bougent pas.'},
+  {lvl:'avancé',q:'Le soleil est trop éclatant. Calmez-le avec Specular (−0,4 ou moins) sans assombrir la peau (Light entre −0,1 et 0,1).',ok:{spec:[-1,-.4],light:[-.1,.1]},hint:'Specular est la zone des reflets les plus brillants.',why:'Specular ne touche que les points les plus lumineux. La peau, dans la zone Light, reste intacte.'}],
+ curves:[
+  {lvl:'facile',q:'Donnez du relief avec une courbe en S douce : réglage entre 0,4 et 0,8.',ok:{s:[.4,.8]},hint:'Valeur positive : lumières un peu remontées, ombres un peu baissées.',why:'La courbe en S augmente le contraste sans écraser les noirs ni brûler les blancs.'},
+  {lvl:'moyen',q:'La colline est d’un vert trop criard. Désaturez seulement les verts (Hue vs Sat, 0,5 ou moins), sans toucher au contraste (S entre −0,05 et 0,05).',ok:{gsat:[0,.5],s:[-.05,.05]},hint:'Seul le curseur des verts bouge.',why:'Hue vs Sat modifie la saturation d’une seule teinte : la peau, le ciel et la chemise ne changent pas.'},
+  {lvl:'avancé',q:'Créez des noirs « laiteux » : relevez le point noir entre 0,05 et 0,12.',ok:{blk:[.05,.12]},hint:'Le noir le plus profond ne descend plus jusqu’en bas.',why:'Relever le point noir donne un rendu doux et élégant, souvent utilisé pour des ambiances calmes.'}],
+ qual:[
+  {lvl:'moyen',q:'Avec la surbrillance active, sélectionnez uniquement le ciel : teinte entre 195 et 230, largeur entre 15 et 45.',start:{hc:40,hw:60},ok:{hc:[195,230],hw:[15,45],show:[1,1]},hint:'Le bleu du ciel est autour de 210° ; resserrez la largeur pour ne pas prendre d’autres couleurs.',why:'Le qualificateur isole une teinte : en surbrillance, seul le ciel apparaît en blanc.'},
+  {lvl:'avancé',q:'Coupez la surbrillance (0) et rendez le ciel plus bleu : correction de 0,4 ou plus, sélection toujours sur le ciel.',start:{hc:212,hw:30,show:1},ok:{show:[0,0],adj:[.4,1],hc:[195,230]},hint:'Surbrillance à 0, puis montez la correction.',why:'Une fois la sélection propre, la correction ne s’applique qu’à elle : le ciel bleuit, la peau ne bouge pas.'}],
+ win:[
+  {lvl:'facile',q:'La fenêtre est mal placée. Mettez-la sur le visage : X entre 0,45 et 0,58, Y entre 0,45 et 0,62.',start:{cx:.15,cy:.2},ok:{cx:[.45,.58],cy:[.45,.62]},hint:'Le visage est au centre, un peu au-dessus du milieu.',why:'La fenêtre limite la correction : le visage s’éclaire, le reste s’assombrit.'},
+  {lvl:'moyen',q:'L’effet se voit trop : le bord est dur. Rendez-le invisible avec un adoucissement d’au moins 0,25.',start:{soft:0},ok:{soft:[.25,.4]},hint:'Montez l’adoucissement.',why:'Plus le bord est doux, plus la correction se fond dans l’image : le spectateur ne voit pas de cercle.'}],
+ slice:[{lvl:'moyen',q:'Rendez la chemise rouge plus profonde, façon pellicule, sans effet fluo : Saturation rouge 0,4 ou plus et Density 0,2 ou plus.',ok:{rs:[.4,1],rd:[.2,1]},hint:'Montez les deux curseurs.',why:'ColorSlice fonce la couleur quand on la sature : la chemise devient riche et profonde, pas lumineuse.'}],
+ log:[{lvl:'facile',q:'Ce plan est en Log : gris et plat. Convertissez-le complètement en Rec.709 (0,95 ou plus).',ok:{conv:[.95,1]},hint:'Poussez la conversion au maximum.',why:'C’est ce que font la gestion des couleurs ou un Color Space Transform : l’image retrouve contraste et couleurs avant tout étalonnage.'}],
+ looks:[
+  {lvl:'facile',q:'Appliquez le look bleu-vert et orangé (2) à une intensité modérée, entre 0,4 et 0,6.',ok:{look:[2,2],amt:[.4,.6]},hint:'Look sur 2, puis dosez.',why:'Un look dosé à moitié reste crédible : la peau garde une couleur naturelle.'},
+  {lvl:'moyen',q:'Pour une vidéo de méditation, choisissez le look chaleureux (1), assez présent : intensité 0,7 ou plus.',ok:{look:[1,1],amt:[.7,1]},hint:'Look sur 1.',why:'Chaleur, contraste doux, noirs relevés et saturation retenue : une ambiance calme et enveloppante.'}],
+/* ---------- Atelier Fusion ---------- */
+ merge:[
+  {lvl:'facile',q:'Le Merge a été branché à l’envers. Réparez-le comme avec Ctrl+T.',start:{swap:1},ok:{swap:[0,0]},hint:'Remettez « Inverser les entrées » à 0.',why:'L’arrière-plan (entrée orange) doit être le décor, le premier plan (entrée verte) le logo. Ctrl+T inverse les deux.'},
+  {lvl:'moyen',q:'Placez le logo en haut à droite : Center X au-dessus de 0,75 et Center Y en dessous de 0,25.',ok:{cx:[.75,1],cy:[0,.25]},hint:'X vers la droite, Y vers le haut (petites valeurs).',why:'Center place le premier plan dans le cadre : en Fusion, X va de gauche à droite et Y de haut en bas ici.'},
+  {lvl:'avancé',q:'Faites un filigrane discret : logo plus petit (Size 0,5 à 0,7) et semi-transparent (Blend 0,3 à 0,5).',ok:{size:[.5,.7],blend:[.3,.5]},hint:'Réduisez Size et Blend.',why:'Size et Blend du Merge suffisent pour un filigrane : pas besoin d’autre nœud.'}],
+ transform:[
+  {lvl:'facile',q:'Faites pivoter le logo d’un quart de tour : Angle entre 85 et 95.',ok:{angle:[85,95]},hint:'90° = un quart de tour.',why:'Angle fait tourner autour du centre du Transform.'},
+  {lvl:'moyen',q:'Doublez la taille du logo et placez-le au centre : Size 1,9 à 2,1, X et Y entre 0,45 et 0,55.',start:{x:.2,y:.2},ok:{size:[1.9,2.1],x:[.45,.55],y:[.45,.55]},hint:'Size à 2, puis recentrez.',why:'Center et Size sont indépendants : on peut animer l’un sans l’autre.'}],
+ text:[{lvl:'facile',q:'Le titre doit être lisible sur n’importe quelle image : activez le contour et le fond.',start:{outline:0,shadow:0,band:0},ok:{outline:[1,1],band:[1,1]},hint:'Éléments 2 et 4 sur 1.',why:'Les éléments de Shading de Text+ s’empilent : un contour et un fond séparent le texte de l’image.'}],
+ keys:[
+  {lvl:'facile',q:'Le mouvement est mécanique. Rendez-le doux, comme avec Maj+S.',start:{mode:0},ok:{mode:[1,1]},hint:'Interpolation sur 1 (Smooth).',why:'Smooth adoucit la courbe : départ et arrivée en douceur. Regardez la courbe passer de la droite au S.'},
+  {lvl:'moyen',q:'Faites traverser le logo de droite à gauche : image clé 1 au-dessus de 0,8, image clé 2 en dessous de 0,2.',ok:{x0:[.8,1],x1:[0,.2]},hint:'Inversez les deux valeurs.',why:'L’ordre des valeurs des deux images clés donne le sens du mouvement.'}],
+ follower:[
+  {lvl:'facile',q:'Effet « machine à écrire » : un délai entre les lettres de 0,1 ou plus.',ok:{delay:[.1,.15]},hint:'Montez le délai (onglet Timing).',why:'Le délai décale le départ de chaque lettre : elles apparaissent l’une après l’autre.'},
+  {lvl:'moyen',q:'Faites apparaître tout le mot d’un bloc, avec une simple montée : délai 0 et montée d’au moins 25.',ok:{delay:[0,0],rise:[25,40]},hint:'Délai à 0.',why:'Sans délai, le Follower anime toutes les lettres ensemble : on retrouve une animation de titre classique.'}],
+ mask:[
+  {lvl:'moyen',q:'Le flou abîme la personne. Floutez l’arrière-plan et gardez la personne nette : Invert à 1, ellipse sur la personne (X 0,42 à 0,58, Y 0,45 à 0,65).',start:{inv:0,cx:.2,cy:.3},ok:{inv:[1,1],cx:[.42,.58],cy:[.45,.65]},hint:'Invert à 1, puis centrez l’ellipse sur la personne.',why:'Le masque sur l’entrée bleue limite le Blur ; Invert l’applique hors de la forme. La personne reste nette.'},
+  {lvl:'avancé',q:'La limite entre flou et net se voit. Adoucissez-la : Soft Edge de 0,15 ou plus.',start:{inv:1,soft:0},ok:{soft:[.15,.3]},hint:'Montez Soft Edge.',why:'Soft Edge crée une transition progressive : on ne voit plus le contour du masque.'}],
+ keyer:[
+  {lvl:'facile',q:'Il reste du vert autour de la personne. Augmentez le Gain entre 0,5 et 0,8.',start:{gain:.1},ok:{gain:[.5,.8]},hint:'Montez le Gain progressivement en regardant les bords.',why:'Le Gain renforce la transparence du fond. Trop haut, il commence à rendre le sujet transparent aussi.'},
+  {lvl:'moyen',q:'Vérifiez votre incrustation comme un pro : affichez la couche alpha (touche C), Gain toujours entre 0,5 et 0,8.',ok:{alpha:[1,1],gain:[.5,.8]},hint:'Couche alpha sur 1.',why:'Dans l’alpha, le sujet doit être blanc pur et le fond noir pur ; du gris signale un problème.'}],
+ tracker:[
+  {lvl:'facile',q:'Le texte ne suit pas le panneau. Reliez-le au Tracker en Match Move.',start:{tracked:0},ok:{tracked:[1,1]},hint:'Texte relié sur 1.',why:'En Match Move, le Tracker applique au texte le mouvement calculé : il colle au panneau.'},
+  {lvl:'moyen',q:'Placez le texte juste sous le panneau : décalage X entre −10 et 10, Y entre 25 et 45.',ok:{tracked:[1,1],ox:[-10,10],oy:[25,45]},hint:'X proche de 0, Y positif.',why:'Le décalage se conserve pendant tout le suivi : le texte reste toujours au même endroit par rapport au panneau.'}],
+ particles:[
+  {lvl:'facile',q:'Ambiance de méditation : peu de particules lentes. Number 40 ou moins, Velocity 30 ou moins.',ok:{n:[5,40],vel:[10,30]},hint:'Baissez les deux.',why:'Peu de particules lentes donnent une poussière dorée apaisante.'},
+  {lvl:'moyen',q:'Une gerbe d’étincelles : Number 150 ou plus, Velocity 100 ou plus, durée de vie 0,5 ou moins.',ok:{n:[150,200],vel:[100,120],life:[.2,.5]},hint:'Beaucoup, vite, et courtes.',why:'Une durée de vie courte et une grande vitesse donnent des étincelles vives qui disparaissent vite.'}],
+ d3:[{lvl:'facile',q:'Arrêtez la rotation et placez la caméra de face : rotation à 0, angle entre −5 et 5.',ok:{spin:[0,0],cam:[-5,5]},hint:'Rotation sur 0, angle sur 0.',why:'La Camera3D décide du point de vue ; le Renderer3D « filme » la scène depuis cette caméra.'}],
+ quality:[
+  {lvl:'facile',q:'Réglez une prévisualisation rapide pour travailler : HiQ à 0, Prx à 4 ou plus, MB à 0.',ok:{hiq:[0,0],prx:[4,8],mb:[0,0]},hint:'Tout ce qui coûte du calcul se désactive.',why:'Pendant le travail, on sacrifie la qualité d’affichage pour la vitesse ; cela n’affecte pas le rendu final.'},
+  {lvl:'moyen',q:'Avant de valider, revenez à la qualité finale : HiQ à 1, Prx à 1, MB à 1.',start:{hiq:0,prx:4,mb:0},ok:{hiq:[1,1],prx:[1,1],mb:[1,1]},hint:'Tout remettre au maximum.',why:'HiQ affiche l’image exactement comme au rendu final : c’est là qu’on juge vraiment.'}]
+};
 
 const nodeW=150,nodeH=40,colW=200,rowH=86,pad=30;
 function graph(d){
